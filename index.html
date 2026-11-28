@@ -1285,11 +1285,29 @@ body { margin:0; background:#f6f1e7; }
 #sf-app .sf-sales-tools .sf-order-summary>span {gap:5px;white-space:nowrap}
 #sf-app .sf-sales-tools .sf-order-summary b {font-weight:750}
 #sf-app .sf-sales-tools .sf-order-summary svg {width:14px;height:14px;color:var(--p-muted)}
-#sf-app .sf-sales-tools .sf-pending {margin:0;border-radius:8px}
+#sf-app .sf-sales-tools .sf-pending {
+ margin:0;border-color:#b02232;border-radius:10px;
+}
 #sf-app .sf-sales-tools .sf-pending[open] {grid-column:1/-1}
-#sf-app .sf-sales-tools .sf-pending>summary {gap:7px;min-height:36px;padding:5px 9px;font-size:12px;line-height:1.25}
-#sf-app .sf-sales-tools .sf-pending>summary svg {flex:0 0 14px;width:14px;height:14px}
-#sf-app .sf-sales-tools .sf-pending>summary b {margin-left:auto;flex-shrink:0}
+#sf-app .sf-sales-main .sf-sales-tools .sf-pending>summary {
+ gap:9px;min-height:50px;padding:8px 14px;
+ background:#b02232;color:#fff;font-size:14px;line-height:1.25;font-weight:750;
+}
+#sf-app .sf-sales-tools .sf-pending>summary:hover {background:#951d2a}
+#sf-app .sf-sales-tools .sf-pending>summary svg {flex:0 0 17px;width:17px;height:17px}
+#sf-app .sf-sales-tools .sf-pending>summary b {
+ margin-left:auto;padding:0 6px;flex-shrink:0;
+ background:#fff;color:#911c2a;font-size:12px;font-weight:750;
+}
+@media(prefers-reduced-motion:no-preference){
+ #sf-app .sf-sales-tools .sf-pending:not([open]):not(:hover):not(:focus-within) {
+  animation:sf-pending-pulse 2.2s ease-out 2;
+ }
+}
+@keyframes sf-pending-pulse {
+ 0% {box-shadow:0 0 0 0 #d6314866}
+ 70%,100% {box-shadow:0 0 0 6px #d6314800}
+}
 #sf-app .sf-sales-tools .sf-pending>summary small {display:none}
 #sf-app .sf-sales-tools .sf-pending>summary::after {
  content:"";width:7px;height:7px;flex:0 0 7px;margin:0 3px 3px 1px;
