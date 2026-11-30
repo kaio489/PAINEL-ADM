@@ -1196,7 +1196,13 @@ body { margin:0; background:#f6f1e7; }
 #sf-app :is([data-s="0"],[data-order-stage="0"]) {--stage-bg:#ffe5e5;--stage-fg:#831e2a;--stage-edge:#cf3649}
 #sf-app :is([data-s="1"],[data-order-stage="1"]) {--stage-bg:#ffead7;--stage-fg:#813508;--stage-edge:#e87924}
 #sf-app :is([data-s="2"],[data-order-stage="2"]) {--stage-bg:#fff2b8;--stage-fg:#604800;--stage-edge:#dba420}
-#sf-app :is([data-s="pagamento"],[data-order-stage="pagamento"],[data-order-stage="4"]) {--stage-bg:#dff5e5;--stage-fg:#155333;--stage-edge:#40986a}
+#sf-app :is([data-s="pagamento"],[data-order-stage="pagamento"]) {--stage-bg:#ffe5e5;--stage-fg:#831e2a;--stage-edge:#cf3649}
+#sf-app :is([data-s="producao"],[data-order-stage="producao"]) {--stage-bg:#fff2b8;--stage-fg:#604800;--stage-edge:#dba420}
+#sf-app :is([data-s="entrega"],[data-order-stage="entrega"],[data-order-stage="4"]) {--stage-bg:#dff5e5;--stage-fg:#155333;--stage-edge:#40986a}
+#sf-app .sf-stage-dot[data-order-stage] {background:var(--stage-edge,#977da5)}
+#sf-app .sf-orders-panel:has([data-key="history"]) .sf-order-filters {grid-template-columns:1.7fr repeat(6,minmax(74px,1fr))}
+@media(max-width:1120px){#sf-app .sf-orders-panel:has([data-key="history"]) .sf-order-filters {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){#sf-app .sf-orders-panel:has([data-key="history"]) .sf-order-filters {grid-template-columns:repeat(2,minmax(0,1fr))}}
 #sf-app :is([data-s="3"],[data-order-stage="3"]) {--stage-bg:#e1efff;--stage-fg:#164784;--stage-edge:#4389ce}
 #sf-app .sf-status-tabs {flex-wrap:wrap;gap:8px;overflow:visible}
 #sf-app .sf-status-tabs button.sf-stage-box {
@@ -2042,14 +2048,14 @@ window.SF_AUTH={token:'',ready:false};
   var DB = window.SF_DB;
   var ST = ['Aguardando produção', 'Em produção', 'Pronto', 'Saiu para entrega', 'Concluído', 'Cancelado'];
   var ROLES = { admin: 'Administrador', vendas: 'Vendas', producao: 'Produção', entrega: 'Entregador', visualizador: 'Visualizador' };
-  var TABS = { painel: ['Painel', 'admin'], vendas: ['Vendas', 'admin,vendas'], historico: ['Histórico de pedidos', 'admin,vendas'], producao: ['Produção', 'admin,producao,vendas'], entregas: ['Entregas', 'admin,vendas,entrega'], estoque: ['Estoque', 'admin,producao,vendas'], financeiro: ['Financeiro', 'admin'], folha: ['Folha de pagamento', 'admin'], despesas: ['Despesas', 'admin'], rastreio: ['Rastreio', 'admin,vendas'], catalogo: ['Catálogo', 'admin,vendas'], usuarios: ['Usuários e senhas', 'admin'] };
+  var TABS = { painel: ['Painel', 'admin'], vendas: ['Vendas', 'admin,vendas,producao'], historico: ['Histórico de pedidos', 'admin,vendas'], producao: ['Produção', 'admin,producao,vendas'], entregas: ['Entregas', 'admin,vendas,entrega'], estoque: ['Estoque', 'admin,producao,vendas'], financeiro: ['Financeiro', 'admin'], folha: ['Folha de pagamento', 'admin'], despesas: ['Despesas', 'admin'], rastreio: ['Rastreio', 'admin,vendas'], catalogo: ['Catálogo', 'admin,vendas'], usuarios: ['Usuários e senhas', 'admin'] };
   var $ = function (s) { return document.querySelector(s); };
   var E = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var R = function (n) { return 'R$ ' + (+n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var F = function (t) { return new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
   var ld = function (k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   var completedOrders = [], D = { o: [], s: [] }, FN = { f: [], p: [], d: [], r: [] }, RC = [], SBC = SF_LOCAL.text('sf_sbc') === '1', SBO = false, LD = [], VP = 1, VQ = '', VF = '', US = [], DK = SF_LOCAL.text('sf_dark') === '1', me = null, TK = SF_LOCAL.text('sf_tk','sessionStorage') || '', T = 'painel', Q = '', AO = false, DEF = '', root;
-  function O(id) { return D.o.find(o=>o.id===id)||(T==='historico'?completedOrders.find(o=>o.id===id):null); }
+  function O(id) { return D.o.find(o=>o.id===id)||completedOrders.find(o=>o.id===id); }
   function ent() { return me && me.r === 'entrega'; }
   function pty(o) {
     var de = '<div class="sf-p">De: <b>' + E(o.c) + '</b> · ' + E(o.t) + '</div>', pa = o.rn ? '<div class="sf-p">Para: <b>' + E(o.rn) + '</b> · ' + E(o.rt) + '</div>' : '';
@@ -2066,7 +2072,7 @@ window.SF_AUTH={token:'',ready:false};
   }
   function salt() { return Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function (x) { return x.toString(16); }).join(''); }
   function err(m) { var e = $('#sf-err'); if (e) e.textContent = m; }
-  function allowed() { return Object.keys(TABS).filter(function (k) { return isViewer()||TABS[k][1].split(',').indexOf(me.r) > -1; }); }
+  function allowed() { return Object.keys(TABS).filter(function (k) { return !['producao','estoque'].includes(k)&&(isViewer()||TABS[k][1].split(',').includes(me.r)); }); }
 
   /* ---------- servidor ---------- */
   function rpc(fn, a) {
@@ -2093,7 +2099,7 @@ window.SF_AUTH={token:'',ready:false};
     if (me.r === 'admin') { US = (await tk('sf_usuarios')) || []; FN = (await tk('sf_fin_tudo')) || FN; }
   }
   function err(m) { var e = $('#sf-err'); if (e) e.textContent = m; }
-  function allowed() { return Object.keys(TABS).filter(function (k) { return isViewer()||TABS[k][1].split(',').indexOf(me.r) > -1; }); }
+  function allowed() { return Object.keys(TABS).filter(function (k) { return !['producao','estoque'].includes(k)&&(isViewer()||TABS[k][1].split(',').includes(me.r)); }); }
 
   /* ---------- login ---------- */
   async function loginView() {
@@ -2377,7 +2383,7 @@ var LJ = { sf: ['Santarém Flores', 'UklGRoYPAABXRUJQVlA4WAoAAAAQAAAARwAARwAAQUx
         '';
     }
   };
-  var SG = [['Operação', ['painel', 'vendas', 'historico', 'producao', 'entregas', 'estoque']], ['Gestão', ['financeiro', 'folha', 'despesas']], ['Sistema', ['rastreio', 'catalogo', 'usuarios']]];
+  var SG = [['Operação', ['painel', 'vendas', 'historico', 'entregas']], ['Gestão', ['financeiro', 'folha', 'despesas']], ['Sistema', ['rastreio', 'catalogo', 'usuarios']]];
   function sidebar(tabs) {
     return SG.map(function (g) { var l = g[1].filter(function (k) { return tabs.indexOf(k) > -1; }); return l.length ? '<div class="sf-sg">' + g[0] + '</div>' + l.map(function (k) { return '<button class="' + (k === T ? 'on' : '') + '" data-a="tab" data-v="' + k + '" title="' + TABS[k][0] + '"><i>' + PH[k][0] + '</i><span>' + TABS[k][0] + '</span></button>'; }).join('') : ''; }).join('');
   }
@@ -2591,9 +2597,9 @@ function readSection(key,fn,force){
  var session=TK,role=me&&me.r,epoch=sectionEpoch[key]||0;if(!session)return Promise.resolve(false);
  if(sectionRequests[key])return sectionRequests[key];
  if(!force&&UI.loaded[key]&&Date.now()-UI.loaded[key]<15000)return Promise.resolve(false);
- var task=tk(fn).then(function(data){if(TK!==session||!me||me.r!==role||(sectionEpoch[key]||0)!==epoch)return false;
+ var task=tk(fn,key==='history'?{p_incluir_cancelados:true}:undefined).then(function(data){if(TK!==session||!me||me.r!==role||(sectionEpoch[key]||0)!==epoch)return false;
   if(key==='orders'){if(!Array.isArray(data))throw new Error('Lista de pedidos inválida');var ids=data.map(function(o){return o.id;});if(UI.seen){var count=ids.filter(function(id){return UI.seen.indexOf(id)<0;}).length;if(count)toast(count===1?'Novo pedido recebido.':count+' novos pedidos recebidos.');}UI.seen=ids;D.o=data.map(function(o){return Object.assign({},o,{s:+o.s,h:Array.isArray(o.h)?o.h:[]});});UI.fromCache=false;UI.last=Date.now();UI.sync='ok';}
-  else if(key==='history'){if(!Array.isArray(data))throw new Error('Histórico de pedidos inválido');completedOrders=data.map(o=>({...o,s:4,h:Array.isArray(o.h)?o.h:[]}));}
+  else if(key==='history'){if(!Array.isArray(data))throw new Error('Histórico de pedidos inválido');completedOrders=data.map(o=>({...o,s:+o.s,h:Array.isArray(o.h)?o.h:[]}));}
   else if(key==='leads')LD=Array.isArray(data)?data:[];else if(key==='drivers')DR=Array.isArray(data)?data:[];else if(key==='stock')D.s=data||[];else if(key==='recipes')RC=data||[];else if(key==='finance')FN=Object.assign({f:[],p:[],d:[],r:[]},data||{});else if(key==='users')US=data||[];else if(key==='catalog')viewerProducts=Array.isArray(data)?data:[];
   UI.loaded[key]=Date.now();UI.partial='';saveSnapshot();queuePanelRender();return true;
  }).catch(function(error){if(TK!==session||(sectionEpoch[key]||0)!==epoch)return false;if(/sessao_invalida/.test(error.message||'')){fail(error);throw error;}UI.partial='Alguns dados ainda não foram atualizados. '+msg(error);if(key==='orders')UI.sync='error';paintSync();throw error;}).finally(function(){if(sectionRequests[key]===task)delete sectionRequests[key];});sectionRequests[key]=task;return task;
@@ -2638,35 +2644,45 @@ var originalPend=pendBox;
 pendBox=function(){var html=originalPend();if(!html)return '';var n=D.o.filter(function(o){return !paid(o)&&o.s<5;}).length+LD.length;return '<details class="sf-pending"><summary>'+ico('alert')+'<span>Contatos e pagamentos pendentes</span><b>'+n+'</b><small>Ver detalhes</small></summary><div class="sf-pending-body">'+html+'</div></details>';};
 V.painel=function(){
  var now=Date.now(),td=new Date().toDateString(),active=D.o.filter(function(o){return o.s!==5;}),monthly=vM(ym(new Date()));
- var today=active.filter(function(o){return new Date(o.t0).toDateString()===td&&recv(o);}),pending=active.filter(function(o){return !paid(o);}).length;
+ var today=active.filter(function(o){return new Date(o.t0).toDateString()===td&&recv(o);}),pending=active.filter(awaitingPayment).length;
  var upcoming=D.o.filter(function(o){return o.s<4;}).sort(byD).slice(0,3),inProgress=D.o.filter(function(o){return o.s<4;}).length;
  var days=[];for(var i=6;i>=0;i--)days.push(new Date(now-i*86400000));
  var values=days.map(function(d){return active.filter(function(o){return new Date(o.t0).toDateString()===d.toDateString();}).length;});
- return '<div class="sf-overview"><section class="sf-welcome"><span>'+ico('flower')+'CADA DETALHE IMPORTA</span><h2>Sua operação,<br>em boas mãos.</h2><p>'+inProgress+' pedido'+(inProgress===1?'':'s')+' em andamento. Acompanhe a equipe e transforme carinho em entregas especiais.</p><button data-a="tab" data-v="vendas">Acompanhar pedidos '+ico('arrow')+'</button></section><section class="sf-agenda"><div class="sf-section-title"><h2>Próximas entregas e retiradas</h2>'+ico('clock')+'</div>'+(upcoming.length?upcoming.map(function(o){return '<button data-a="det" data-id="'+E(o.id)+'"><span class="sf-agenda-time">'+(o.d?E(periodName(o)||hm(new Date(o.d).getTime())):'A combinar')+'<small>'+(o.d?E(new Date(o.d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})):'Definir horário')+'</small></span><span><b>'+E(o.c)+'</b><small>'+E(o.i)+'</small></span><i>'+ico('arrow')+'</i></button>';}).join(''):empty('Agenda livre','Os próximos pedidos aparecerão aqui.'))+'</section></div><div class="sf-kc">'+kc('','Pedidos em andamento',inProgress,'vendas','blue')+kc('','Vendas hoje',R(sm(today,tot)),'financeiro')+kc('','Vendas do mês',R(sm(monthly,tot)),'financeiro')+kc('','Pagamento pendente',pending,'vendas',pending?'warn':'')+'</div>'+pendBox()+'<div class="sf-analytics"><section class="sf-chart"><div class="sf-section-title"><h2>Movimento de pedidos</h2><small>Últimos 7 dias</small></div>'+cols(values,days.map(function(d){return d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');}))+'</section><section class="sf-chart"><div class="sf-section-title"><h2>Fluxo da operação</h2><small>Todos os pedidos</small></div>'+ST.map(function(s,i){var count=D.o.filter(function(o){return o.s===i;}).length;return '<button class="sf-stage-line" data-a="stage" data-s="'+i+'"><span class="sf-stage-dot st'+i+'"></span><span>'+s+'</span><b>'+count+'</b>'+ico('arrow')+'</button>';}).join('')+'</section></div><div class="sf-section-title sf-list-title"><div><h2>Pedidos recentes</h2><p>As últimas movimentações da loja.</p></div><button class="sf-text-button" data-a="tab" data-v="vendas">Ver todos '+ico('arrow')+'</button></div>'+tbl(D.o.slice().sort(function(a,b){return +new Date(b.t0)-+new Date(a.t0);}).slice(0,6));
+ return '<div class="sf-overview"><section class="sf-welcome"><span>'+ico('flower')+'CADA DETALHE IMPORTA</span><h2>Sua operação,<br>em boas mãos.</h2><p>'+inProgress+' pedido'+(inProgress===1?'':'s')+' em andamento. Acompanhe a equipe e transforme carinho em entregas especiais.</p><button data-a="tab" data-v="vendas">Acompanhar pedidos '+ico('arrow')+'</button></section><section class="sf-agenda"><div class="sf-section-title"><h2>Próximas entregas e retiradas</h2>'+ico('clock')+'</div>'+(upcoming.length?upcoming.map(function(o){return '<button data-a="det" data-id="'+E(o.id)+'"><span class="sf-agenda-time">'+(o.d?E(periodName(o)||hm(new Date(o.d).getTime())):'A combinar')+'<small>'+(o.d?E(new Date(o.d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})):'Definir horário')+'</small></span><span><b>'+E(o.c)+'</b><small>'+E(o.i)+'</small></span><i>'+ico('arrow')+'</i></button>';}).join(''):empty('Agenda livre','Os próximos pedidos aparecerão aqui.'))+'</section></div><div class="sf-kc">'+kc('','Pedidos em andamento',inProgress,'vendas','blue')+kc('','Vendas hoje',R(sm(today,tot)),'financeiro')+kc('','Vendas do mês',R(sm(monthly,tot)),'financeiro')+kc('','Pagamento pendente',pending,'vendas',pending?'warn':'')+'</div>'+pendBox()+'<div class="sf-analytics"><section class="sf-chart"><div class="sf-section-title"><h2>Movimento de pedidos</h2><small>Últimos 7 dias</small></div>'+cols(values,days.map(function(d){return d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');}))+'</section><section class="sf-chart"><div class="sf-section-title"><h2>Fluxo da operação</h2><small>Pedidos em andamento</small></div>'+dashboardStages()+'</section></div><div class="sf-section-title sf-list-title"><div><h2>Pedidos recentes</h2><p>As últimas movimentações da loja.</p></div><button class="sf-text-button" data-a="tab" data-v="vendas">Ver todos '+ico('arrow')+'</button></div>'+tbl(D.o.slice().sort(function(a,b){return +new Date(b.t0)-+new Date(a.t0);}).slice(0,6));
 };
-function awaitingPayment(o){return o.s<4&&!paid(o)&&!cashNeedsConfirmation(o);}
+const flowStages=[['pagamento','Aguardando pagamento'],['producao','Aguardando produção'],['entrega','Entrega']];
+function awaitingPayment(o){return o.s<4&&!paid(o);}
+function salesStage(o){return o.s>=4?'':awaitingPayment(o)?'pagamento':o.s<2?'producao':'entrega';}
+function historyStage(){return UI.filters.history??'completed';}
+function dashboardStages(){
+ return flowStages.map(([key,label])=>{
+  const count=D.o.filter(o=>salesStage(o)===key).length;
+  return '<button class="sf-stage-line" data-a="stage" data-s="'+key+'"><span class="sf-stage-dot" data-order-stage="'+key+'"></span><span>'+label+'</span><b>'+count+'</b>'+ico('arrow')+'</button>';
+ }).join('');
+}
 function matchesSalesStage(o){
- if(T==='historico')return o.s===4;
- if(VF==='pagamento')return awaitingPayment(o);
- return ['0','1','2','3','5'].includes(VF)?String(o.s)===VF:o.s<4;
+ if(T==='historico'){
+  const chosen=historyStage();
+  return chosen==='cancelled'?o.s===5:chosen==='completed'?o.s===4:o.s===4||o.s===5;
+ }
+ const stage=salesStage(o);
+ return !!stage&&(!VF||stage===VF);
 }
 function salesStages(){
- var stages=[['0',ST[0]],['1',ST[1]],['2',ST[2]],['pagamento','Aguardando pagamento'],['3',ST[3]],['5',ST[5]]];
- return '<div class="sf-status-tabs" role="group" aria-label="Etapa dos pedidos">'+stages.map(function(entry){
-  var key=entry[0],active=VF===key;
-  var count=D.o.filter(function(o){return storeMatch(o)&&(key==='pagamento'?awaitingPayment(o):String(o.s)===key);}).length;
-  return '<button data-a="stage" data-s="'+key+'" class="sf-stage-box'+(active?' active':'')+'" aria-pressed="'+active+'">'+E(entry[1].toLocaleUpperCase('pt-BR'))+' <b>'+count+'</b></button>';
+ return '<div class="sf-status-tabs" role="group" aria-label="Etapa dos pedidos">'+flowStages.map(([key,label])=>{
+  const selected=VF===key,count=D.o.filter(o=>storeMatch(o)&&salesStage(o)===key).length;
+  return '<button data-a="stage" data-s="'+key+'" class="sf-stage-box'+(selected?' active':'')+'" aria-pressed="'+selected+'">'+label.toLocaleUpperCase('pt-BR')+' <b>'+count+'</b></button>';
  }).join('')+'</div>';
 }
 function filteredOrders(){var q=fold(VQ),f=UI.filters,today=new Date().toDateString();return (T==='historico'&&UI.loaded.history?completedOrders:D.o).filter(function(o){return (!f.brand||storeCode(o)===f.brand)&&matchesSalesStage(o)&&(!q||fold([o.id,o.c,o.t,o.i,o.rn,storeName(o)].join(' ')).includes(q))&&(!f.delivery||o.e===f.delivery)&&(!f.payment||(f.payment==='pending'?!paid(o):f.payment==='paid'?recv(o):o.pg==='na_entrega'))&&(!f.when||(f.when==='today'?o.d&&new Date(o.d).toDateString()===today:f.when==='scheduled'?o.s<4&&reportDay(o.periodo_data||o.d)>reportDay(Date.now()):f.when==='late'?o.s<4&&o.d&&dueOf(o)<Date.now():!o.d));}).sort(function(a,b){if(f.sort==='delivery')return byD(a,b);if(f.sort==='value')return tot(b)-tot(a);return +new Date(b.t0)-+new Date(a.t0)||String(b.id).localeCompare(String(a.id));});}
-function selectFilter(key,label,options){return '<label class="sf-filter-field"><span>'+label+'</span><select data-a="filter" data-key="'+key+'" aria-label="'+label+'">'+options.map(function(o){return '<option value="'+o[0]+'"'+(UI.filters[key]===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';}
+function selectFilter(key,label,options){return '<label class="sf-filter-field"><span>'+label+'</span><select data-a="filter" data-key="'+key+'" aria-label="'+label+'">'+options.map(function(o){return '<option value="'+o[0]+'"'+((key==='history'?historyStage():UI.filters[key])===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';}
 function salesView(history){var list=filteredOrders(),pages=Math.max(1,Math.ceil(list.length/10));VP=Math.max(1,Math.min(VP,pages));var count=D.o.filter(function(o){return o.s<4;}).length;
- return (history?'':'<div class="sf-sales-tools"><div class="sf-order-summary" role="group" aria-label="Resumo dos pedidos"><span>'+ico('vendas')+'<b>'+count+'</b> em andamento</span><span>'+ico('clock')+'<b>'+D.o.filter(function(o){return !o.d&&o.s<4;}).length+'</b> sem horário definido</span><span>'+ico('alert')+'<b>'+D.o.filter(awaitingPayment).length+'</b> com pagamento pendente</span></div>'+pendBox()+'</div>')+'<section class="sf-orders-panel">'+(history?'':salesStages())+'<div class="sf-order-filters"><label class="sf-search">'+ico('rastreio')+'<input id="sf-order-search" type="search" data-a="vq" value="'+E(VQ)+'" placeholder="Buscar código, cliente ou produto" aria-label="Buscar pedidos"></label>'+selectFilter('brand','Loja de origem',[['','As duas lojas'],['sdf','Santarém das Flores'],['sf','Santarém Flores'],['unknown','Origem não informada']])+selectFilter('delivery','Recebimento',[['','Entrega e retirada'],['Entrega','Entrega'],['Retirada','Retirada']])+selectFilter('payment','Pagamento',[['','Qualquer situação'],['pending','Pendente'],['paid','Recebido'],['delivery','Na entrega / retirada']])+selectFilter('when','Prazo',[['','Qualquer data'],['today','Agendados para hoje'],['scheduled','Agendados para próximos dias'],['late','Atrasados'],['unscheduled','Sem horário']])+selectFilter('sort','Ordenar',[['recent','Mais recentes'],['delivery','Previsão de entrega'],['value','Maior valor']])+'</div><div class="sf-orders-results"><span><b>'+list.length+'</b> pedido'+(list.length===1?'':'s')+' encontrado'+(list.length===1?'':'s')+'</span><div><button class="sf-text-button" data-a="clearfilters">Limpar filtros</button><button class="sf-text-button" data-a="export"'+(!list.length?' disabled':'')+'>'+ico('download')+'Exportar CSV</button></div></div>'+(list.length?tbl(list.slice((VP-1)*10,VP*10)):empty('Nenhum pedido encontrado','Tente outro termo ou limpe os filtros.','<button class="sf-b" data-a="clearfilters">Limpar filtros</button>'))+'<div class="sf-pg"><small>Página '+VP+' de '+pages+'</small><div class="sf-row"><button data-a="vp" data-p="'+(VP-1)+'"'+(VP<=1?' disabled':'')+'>Anterior</button><span>'+VP+' / '+pages+'</span><button data-a="vp" data-p="'+(VP+1)+'"'+(VP>=pages?' disabled':'')+'>Próxima</button></div></div></section>';
+ return (history?'':'<div class="sf-sales-tools"><div class="sf-order-summary" role="group" aria-label="Resumo dos pedidos"><span>'+ico('vendas')+'<b>'+count+'</b> em andamento</span><span>'+ico('clock')+'<b>'+D.o.filter(function(o){return !o.d&&o.s<4;}).length+'</b> sem horário definido</span><span>'+ico('alert')+'<b>'+D.o.filter(awaitingPayment).length+'</b> com pagamento pendente</span></div>'+pendBox()+'</div>')+'<section class="sf-orders-panel">'+(history?'':salesStages())+'<div class="sf-order-filters"><label class="sf-search">'+ico('rastreio')+'<input id="sf-order-search" type="search" data-a="vq" value="'+E(VQ)+'" placeholder="Buscar código, cliente ou produto" aria-label="Buscar pedidos"></label>'+selectFilter('brand','Loja de origem',[['','As duas lojas'],['sdf','Santarém das Flores'],['sf','Santarém Flores'],['unknown','Origem não informada']])+selectFilter('delivery','Recebimento',[['','Entrega e retirada'],['Entrega','Entrega'],['Retirada','Retirada']])+selectFilter('payment','Pagamento',[['','Qualquer situação'],['pending','Pendente'],['paid','Recebido'],['delivery','Na entrega / retirada']])+(history?selectFilter('history','Situação',[['completed','Concluídos'],['cancelled','Cancelados'],['','Concluídos e cancelados']]):'')+selectFilter('when','Prazo',[['','Qualquer data'],['today','Agendados para hoje'],['scheduled','Agendados para próximos dias'],['late','Atrasados'],['unscheduled','Sem horário']])+selectFilter('sort','Ordenar',[['recent','Mais recentes'],['delivery','Previsão de entrega'],['value','Maior valor']])+'</div><div class="sf-orders-results"><span><b>'+list.length+'</b> pedido'+(list.length===1?'':'s')+' encontrado'+(list.length===1?'':'s')+'</span><div><button class="sf-text-button" data-a="clearfilters">Limpar filtros</button><button class="sf-text-button" data-a="export"'+(!list.length?' disabled':'')+'>'+ico('download')+'Exportar CSV</button></div></div>'+(list.length?tbl(list.slice((VP-1)*10,VP*10)):empty('Nenhum pedido encontrado','Tente outro termo ou limpe os filtros.','<button class="sf-b" data-a="clearfilters">Limpar filtros</button>'))+'<div class="sf-pg"><small>Página '+VP+' de '+pages+'</small><div class="sf-row"><button data-a="vp" data-p="'+(VP-1)+'"'+(VP<=1?' disabled':'')+'>Anterior</button><span>'+VP+' / '+pages+'</span><button data-a="vp" data-p="'+(VP+1)+'"'+(VP>=pages?' disabled':'')+'>Próxima</button></div></div></section>';
 }
 V.vendas=function(){return salesView(false);};
 V.historico=function(){
  var notice=UI.loaded.history?'':UI.partial
-  ?'<p class="sf-flow-note">O histórico completo está indisponível. Exibindo os pedidos concluídos já carregados. <button class="sf-text-button" data-a="refresh">Tentar novamente</button></p>'
+  ?'<p class="sf-flow-note">O histórico completo está indisponível. Exibindo os pedidos concluídos e cancelados já carregados. <button class="sf-text-button" data-a="refresh">Tentar novamente</button></p>'
   :'<p class="sf-flow-note" role="status">Carregando o histórico completo…</p>';
  return notice+salesView(true);
 };
@@ -2678,7 +2694,7 @@ function receiving(o,schedule,address,status){
   (address?'<span>'+E(o.a||(type==='pickup'?'Retirada na loja':'Endereço a combinar'))+'</span>':'')+
   (status?chip(o):'')+'</div>';
 }
-function tbl(list){if(!list.length)return empty('Nenhum pedido por aqui','Novos pedidos da loja aparecerão automaticamente.');return '<div class="sf-t o"><table><thead><tr><th>Pedido / cliente</th><th>Produto</th><th>Recebimento</th><th>Valor total</th><th>Etapa</th><th></th></tr></thead><tbody>'+list.map(function(o){return '<tr><td data-l="Pedido"><div class="sf-order-person"><span class="sf-order-initial">'+E(String(o.c||'?').slice(0,1).toUpperCase())+'</span><span><b>'+E(o.c)+'</b><small>'+E(o.id)+' · '+E(o.t)+'</small>'+lj(o)+'</span></div></td><td data-l="Produto"><b class="sf-product-line">'+E(o.i)+'</b><small class="sf-table-muted">'+dateLabel(o.t0)+'</small></td><td data-l="Recebimento">'+receiving(o,true,false,false)+'</td><td data-l="Total"><b>'+R(tot(o))+'</b><small class="sf-table-muted">'+E(o.p)+'</small>'+inlinePayment(o)+'</td><td data-l="Etapa"><div class="sf-stage-actions">'+badge(o.s,o)+pgb(o)+(o.s===3&&o.e==='Entrega'?advanceButton(o):'')+'</div></td><td><button class="sf-detail-button" data-a="det" data-id="'+E(o.id)+'">Ver pedido '+ico('arrow')+'</button></td></tr>';}).join('')+'</tbody></table></div>';}
+function tbl(list){if(!list.length)return empty('Nenhum pedido por aqui','Novos pedidos da loja aparecerão automaticamente.');return '<div class="sf-t o"><table><thead><tr><th>Pedido / cliente</th><th>Produto</th><th>Recebimento</th><th>Valor total</th><th>Etapa</th><th></th></tr></thead><tbody>'+list.map(function(o){return '<tr><td data-l="Pedido"><div class="sf-order-person"><span class="sf-order-initial">'+E(String(o.c||'?').slice(0,1).toUpperCase())+'</span><span><b>'+E(o.c)+'</b><small>'+E(o.id)+' · '+E(o.t)+'</small>'+lj(o)+'</span></div></td><td data-l="Produto"><b class="sf-product-line">'+E(o.i)+'</b><small class="sf-table-muted">'+dateLabel(o.t0)+'</small></td><td data-l="Recebimento">'+receiving(o,true,false,false)+'</td><td data-l="Total"><b>'+R(tot(o))+'</b><small class="sf-table-muted">'+E(o.p)+'</small>'+inlinePayment(o)+'</td><td data-l="Etapa"><div class="sf-stage-actions">'+badge(o.s,o)+pgb(o)+(T==='vendas'?advanceButton(o):'')+'</div></td><td><button class="sf-detail-button" data-a="det" data-id="'+E(o.id)+'">Ver pedido '+ico('arrow')+'</button></td></tr>';}).join('')+'</tbody></table></div>';}
 function exportOrders(){var rows=[['Pedido','Loja de origem','Cliente','Telefone','Produto','Total','Recebimento','Previsão','Etapa','Pagamento']].concat(filteredOrders().map(function(o){return [o.id,storeName(o),o.c,o.t,o.i,tot(o).toFixed(2).replace('.',','),o.e,orderSchedule(o),statusName(o),o.p];}));var safe=function(v){var s=String(v==null?'':v);if(/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};var blob=new Blob(['\uFEFF'+rows.map(function(r){return r.map(safe).join(';');}).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='pedidos-'+new Date().toISOString().slice(0,10)+'.csv';link.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);toast('Exportação dos pedidos filtrados concluída.');}
 function showModal(html){UI.modalFocus=document.activeElement;$('#sf-m').innerHTML='<div class="sf-mo" data-a="mx"><section class="sf-md" role="dialog" aria-modal="true" aria-label="Detalhes e edição do pedido"><button class="sf-mx" data-a="mc" aria-label="Fechar janela">'+ico('close')+'</button>'+html+'</section></div>';enhanceUI();if(window.SF?.hydrateImages)SF.hydrateImages(root);var target=$('#sf-m input:not([type="hidden"]),#sf-m button');if(target)target.focus();paintSync();}
 function modal(html){showModal(html+'<button class="sf-l" data-a="mc">Cancelar</button>');}
@@ -2700,7 +2716,7 @@ async function validateSession(){
 }
 window.SF_REVALIDATE=validateSession;
 async function enter(r){if(!r||!r.token||!ROLES[r.papel])throw new Error('Resposta de acesso inválida. Tente novamente.');me={n:r.nome,e:r.email,r:r.papel};TK=r.token;SF_AUTH.ready=true;persistSession(Date.parse(r.expira)||Date.now()+43200000);UI.catalogAt=0;UI.dirty=false;restoreSnapshot();restorePanelView();render();restorePanelDraft();UI.forceRefresh=true;pull().catch(fail);}
-function restorePanelView(){var v=SF_LOCAL.get(accountKey()+':ui');T=v&&allowed().includes(v.T)?v.T:allowed()[0];if(v){VQ=v.VQ||'';VF=v.VF||'';VP=v.VP||1;UI.filters=Object.assign(UI.filters,v.filters||{});}}
+function restorePanelView(){var v=SF_LOCAL.get(accountKey()+':ui');T=v&&allowed().includes(v.T)?v.T:allowed()[0];if(v){VQ=v.VQ||'';VF=flowStages.some(([key])=>key===v.VF)?v.VF:({'0':'producao','1':'producao','2':'entrega','3':'entrega'}[v.VF]||'');VP=v.VP||1;UI.filters=Object.assign(UI.filters,v.filters||{});}}
 function open(){root.hidden=false;document.body.style.overflow='hidden';var saved=SF_LOCAL.get('sf:panel:session:v1');var legacy=null;try{legacy=JSON.parse(SF_LOCAL.text('sf_me','sessionStorage')||'null');}catch(_){}
  if(TK?.startsWith('vista_')&&legacy?.r==='visualizador')me=legacy;else if(saved&&saved.expires>Date.now()&&ROLES[saved.me?.r]){TK=saved.token;me=saved.me;}else if(TK&&legacy&&ROLES[legacy.r])me=legacy;else{clearSession();return loginView();}
  SF_AUTH.token=TK;SF_AUTH.ready=false;persistSession(saved?.expires);restoreSnapshot();restorePanelView();render();validateSession().catch(function(){if(me&&TK)paintSync();});
@@ -2722,7 +2738,13 @@ async function hcUi(ev){var el=ev.target.closest('[data-a]');if(!el)return;var a
  if(a==='dark'){DK=!DK;localStorage.setItem('sf_dark',DK?'1':'0');root.classList.toggle('sf-dark',DK);el.innerHTML=ico(DK?'sun':'moon');el.setAttribute('aria-label',DK?'Ativar tema claro':'Ativar tema escuro');return;}
  if(a==='refresh')return refreshNow();
  if(['tab','stage','clearfilters','addp','out','close','vp'].indexOf(a)>-1&&UI.dirty&&!canLeave())return;
- if(a==='stage'){var next=el.dataset.s==='4'?'historico':'vendas';if(!allowed().includes(next))return;T=next;VF=next==='historico'?'':el.dataset.s;root.scrollTop=0;VP=1;UI.dirty=false;SBO=false;render();return ensureViewData(T);}
+ if(a==='stage'){
+  const key=el.dataset.s,next=['4','5'].includes(key)?'historico':'vendas';
+  if(!allowed().includes(next))return;
+  T=next;VF=next==='historico'?'':key;
+  if(next==='historico')UI.filters.history=key==='5'?'cancelled':'completed';
+  root.scrollTop=0;VP=1;UI.dirty=false;SBO=false;render();return ensureViewData(T);
+ }
  if(a==='clearfilters'){VQ='';VF='';VP=1;UI.filters={brand:'',delivery:'',payment:'',when:'',sort:'recent'};return render();}
  if(a==='export')return exportOrders();
  if(a==='addp'){UI.dirty=false;await SF.loadProducts(me.r);return openNewOrder();}
@@ -2856,8 +2878,12 @@ function init(){
 var DR=[];
 function chip(o){var text=!o.d?'Horário a combinar':ctext(o);return '<span class="sf-s '+(!o.d?'s1':dueOf(o)<Date.now()?'s5':'s0')+'">'+E(text)+'</span>';}
 function commercial(){return me&&['admin','vendas'].indexOf(me.r)>-1;}
-function statusName(o){return o.s===4?(o.e==='Entrega'?'Entregue':'Retirado'):ST[o.s]||'Etapa desconhecida';}
-function badge(s,o){return '<span class="sf-s s'+Number(s)+' sf-order-stage" data-order-stage="'+Number(s)+'">'+E(o?statusName(o):ST[s]||'Etapa desconhecida')+'</span>';}
+function statusName(o){
+ if(o.s===4)return o.e==='Entrega'?'Entregue':'Retirado';
+ if(o.s===5)return 'Cancelado';
+ return flowStages.find(([key])=>key===salesStage(o))?.[1]||'Etapa desconhecida';
+}
+function badge(s,o){return '<span class="sf-s sf-order-stage" data-order-stage="'+(o&&(s<4)?salesStage(o):Number(s))+'">'+E(o?statusName(o):ST[s]||'Etapa desconhecida')+'</span>';}
 function cashDue(o){return o.p==='Dinheiro'&&(o.pg==='na_entrega'||o.s<4&&['aguardando','a_combinar'].includes(o.pg));}
 function cashNeedsConfirmation(o){return o.p==='Dinheiro'&&o.s===0&&!recv(o)&&!o.pg_autorizado_em;}
 function cashConfirmationForm(o){
@@ -2867,18 +2893,40 @@ function cashConfirmationForm(o){
 
 function paid(o){return recv(o)||cashDue(o)&&!cashNeedsConfirmation(o);}
 function recv(o){return (o.pg||'pago')==='pago';}
-function pgb(o){if(o.s===5)return '';return cashDue(o)?(cashNeedsConfirmation(o)?'<span class="sf-s s1">Aguardando confirmação</span>':'')+'<span class="sf-s s2">Dinheiro na '+(o.e==='Entrega'?'entrega':'retirada')+'</span>':recv(o)?'':'<span class="sf-s sf-order-stage" data-order-stage="pagamento">'+(o.pg==='a_combinar'?'Valor / pagamento a combinar':'Aguardando pagamento')+'</span>';}
+function pgb(o){
+ if(o.s===5)return '';
+ if(cashDue(o))return (cashNeedsConfirmation(o)?'<span class="sf-s s1">Aguardando autorização</span>':'')+'<span class="sf-s s2">Dinheiro na '+(o.e==='Entrega'?'entrega':'retirada')+'</span>';
+ return awaitingPayment(o)&&o.pg==='a_combinar'?'<span class="sf-s s1">Valor a combinar</span>':'';
+}
 function tl(o){var steps=[0,1,2].concat(o.e==='Entrega'?[3]:[]).concat([4]);if(o.s===5)steps.push(5);return '<ul class="sf-tl">'+steps.map(function(s){var event=o.h.find(function(x){return +x[0]===s;}),text=s===4?(o.e==='Entrega'?'Entregue':'Retirado'):ST[s];return '<li class="'+(event?'ok':'')+'">'+E(text)+(event?'<small>'+F(event[1])+' · '+E(event[2])+'</small>':'')+'</li>';}).join('')+'</ul>';}
-function nextLabel(o){return o.s===0?'Iniciar produção':o.s===1?'Marcar como pronto':o.s===2?(o.e==='Entrega'?'Iniciar entrega':'Confirmar retirada'):o.s===3?'Confirmar entrega':'';}
+function nextLabel(o){
+ if(o.s<2)return 'Pronto';
+ if(o.s>=4)return '';
+ if(o.e==='Retirada')return 'Confirmar retirada';
+ if(o.s===2&&!o.en)return ent()?'Assumir entrega':'Definir entregador';
+ return 'Confirmar entrega';
+}
 function canAdvance(o){if(!me||o.s>=4)return false;if(me.r==='entrega')return o.e==='Entrega'&&(o.s===2||o.s===3)&&(!o.en||o.en===me.n);if(me.r==='producao')return o.s===0||o.s===1;return commercial();}
-function advanceButton(o){if(!canAdvance(o))return '';return '<button class="sf-b" data-a="adv" data-id="'+E(o.id)+'"'+((o.s===0||o.s===2&&o.e==='Entrega')&&!paid(o)?' disabled title="'+(cashNeedsConfirmation(o)?'Confirme o andamento do pedido':'Confirme o recebimento de Pix ou cartão para liberar a produção')+'"':'')+'>'+nextLabel(o)+' '+ico('arrow')+'</button>';}
+function advanceButton(o){
+ if(!canAdvance(o)||!paid(o))return '';
+ return '<button class="sf-b" data-a="adv" data-id="'+E(o.id)+'">'+nextLabel(o)+' '+ico('arrow')+'</button>';
+}
 async function refreshAfterWrite(){UI.dirty=false;try{if(sectionRequests.orders)await sectionRequests.orders.catch(()=>{});UI.forceRefresh=true;await pull();if(me)render();}catch(error){if(me){render();UI.partial='Informações salvas. A lista será atualizada quando a conexão voltar.';paintSync();}}}
 function statusError(error){var messages={andamento_pendente:'Confirme o andamento em Pré-pedidos e liberações pendentes antes de iniciar a produção.',pagamento_antecipado_obrigatorio:'Somente dinheiro pode ser pago na entrega ou retirada. Confirme o recebimento de Pix ou cartão para liberar o pedido.',antecedencia:'Escolha uma data e hora com pelo menos 90 minutos de antecedência.',agendamento_obrigatorio:'Informe a data e a hora da entrega ou retirada.',cadastro_incompleto:'Complete o endereço e o nome de quem recebe antes de continuar.',contato_encerrado:'Este contato foi descartado. Revise o atendimento antes de criar outro pedido.',contato_ja_convertido:'Este contato já virou um pedido. Use o pedido para acompanhar ou cancelar.',pedido_ja_recebido:'Este pedido já está no painel. Combine alterações com a equipe para evitar duplicidade.',pedido_cancelado:'Este pedido foi cancelado. Fale com a equipe para fazer um novo pedido.',pedido_encerrado:'Este pedido já foi concluído ou cancelado e não pode voltar de etapa.',transicao_invalida:'A etapa do pedido mudou. Atualize a lista e siga a próxima ação disponível.',recebimento_pendente:'Confirme o recebimento do valor antes de concluir a entrega ou retirada.',entregador_pendente:'Selecione um entregador para iniciar a rota.',entregador_invalido:'Escolha um entregador ativo da equipe.',estoque_insuficiente:'Não há insumos suficientes. Confira o estoque antes de iniciar a produção.',pagamento_pendente:'Confirme o pagamento ou autorize a cobrança na entrega/retirada para liberar a produção.'};return messages[error.message]||msgUi(error);}
 function msg(error){return statusError(error);}
 function leadQueue(){var leads=visibleLeads();if(!leads.length)return empty('Nenhum pré-pedido aguardando atendimento','Os contatos enviados pelo site aparecerão aqui até virarem pedidos.');return '<div class="sf-g sf-flow-leads">'+leads.map(function(l){return '<article class="sf-card sf-flow-lead" data-lead-id="'+l.id+'"><div class="sf-row"><b>Pré-pedido #'+l.id+'</b><span class="sf-s s0">Aguardando entrada</span></div>'+lj(l)+'<h3>'+E(l.c)+'</h3><p>'+E(l.i)+'</p>'+(l.periodo?'<p><small>'+E(orderSchedule(l))+'</small></p>':'')+((commercial()||isViewer())?'<small>'+E(l.t)+' · '+R(l.v)+(l.p&&l.p!=='A combinar'?' · Pagamento: '+E(l.p):'')+'</small>':'')+(l.status==='atendido'?'<p class="sf-flow-note">Atendimento anterior sem pedido vinculado. Pode ser recuperado.</p>':'')+'<div class="sf-row">'+(commercial()?'<button class="sf-l" data-a="pending-edit" data-kind="lead" data-id="'+E(l.id)+'">Editar informações</button><button class="sf-b" data-a="ldst" data-lid="'+l.id+'" data-st="atendido">Atendido · enviar à fila '+ico('arrow')+'</button><button class="sf-text-button sf-danger" data-a="ldst" data-lid="'+l.id+'" data-st="descartado">Descartar contato</button>':(isViewer()?'<button class="sf-l" data-a="viewer-lead" data-id="'+E(l.id)+'">Ver pré-pedido</button>':'<small>Aguardando confirmação do atendimento pela equipe de Vendas.</small>'))+'</div></article>';}).join('')+'</div>';}
 pendBox=function(){var leads=visibleLeads(),unpaid=D.o.filter(function(o){return storeMatch(o)&&!paid(o)&&o.s<4;}),n=unpaid.length+leads.length;if(!n)return '';return '<details class="sf-pending" data-view="'+T+'"'+(T!=='vendas'&&(leads.length||unpaid.some(cashNeedsConfirmation))?' open':'')+'><summary>'+ico('clock')+'<span>Pré-pedidos e liberações pendentes</span><b>'+n+'</b><small>Ver detalhes</small></summary><div class="sf-pending-body">'+(leads.length?'<h3>Aguardando entrada na produção</h3><p class="sf-note">Atendido transforma o contato em pedido. A produção começa após a liberação do pagamento.</p>'+leadQueue():'')+(unpaid.length?'<h3>Pedidos aguardando liberação</h3><div class="sf-g">'+unpaid.map(function(o){return '<article class="sf-card">'+lj(o)+'<b>'+E(o.id)+' · '+E(o.c)+'</b><p>'+E(o.i)+'</p>'+pgb(o)+'<div class="sf-row">'+inlinePayment(o)+'<button class="sf-l" data-a="det" data-id="'+E(o.id)+'">Ver pedido</button></div></article>';}).join('')+'</div>':'')+'</div></details>';};
 V.producao=function(){var queued=D.o.filter(function(o){return o.s===0;}).sort(byD),running=D.o.filter(function(o){return o.s===1;}).sort(byD),ready=D.o.filter(function(o){return o.s===2;}).sort(byD);var block=function(o){return card(o,advanceButton(o)+(o.s===0&&!paid(o)?'<p class="sf-flow-note">'+(cashNeedsConfirmation(o)?'Aguardando confirmação do andamento pela equipe.':'Aguardando liberação do pagamento pela equipe.')+'</p>'+inlinePayment(o):'')+(o.s===2?'<small>Pronto para '+(o.e==='Entrega'?'entrega':'retirada')+'. Acompanhe na aba Entregas.</small>':''));};return '<div class="sf-order-summary"><span><b>'+LD.length+'</b> pré-pedido(s)</span><span><b>'+queued.length+'</b> aguardando produção</span><span><b>'+running.length+'</b> em produção</span><span><b>'+ready.length+'</b> pronto(s)</span></div><div class="sf-row"><button class="sf-l" data-a="tv">Abrir tela da produção</button></div>'+(LD.length?'<h3>Aguardando entrada na produção</h3>'+leadQueue():'')+'<h3>Aguardando produção</h3><p class="sf-note">Todos os pedidos recebidos ficam nesta fila, inclusive os que ainda aguardam pagamento.</p><div class="sf-g">'+(queued.map(block).join('')||empty('Fila de produção livre','Os pedidos atendidos aparecerão aqui.'))+'</div><h3>Em produção</h3><div class="sf-g">'+(running.map(block).join('')||empty('Nenhum pedido em produção','Inicie um pedido liberado na fila acima.'))+'</div><h3>Prontos para entrega ou retirada</h3><div class="sf-g">'+(ready.map(block).join('')||empty('Nenhum pedido pronto','Os arranjos finalizados aparecerão aqui.'))+'</div><details class="sf-flow-settings"><summary>Configurações de planejamento</summary><div class="sf-row"><label>Pessoas na produção<input class="sf-s2" type="number" min="1" max="30" data-a="cfg" data-k="staff" value="'+cfg('staff',3)+'"></label><label>Minutos por buquê<input class="sf-s2" type="number" min="5" max="180" data-a="cfg" data-k="pm" value="'+cfg('pm',30)+'"></label><label>Minutos por entrega<input class="sf-s2" type="number" min="5" max="180" data-a="cfg" data-k="em" value="'+cfg('em',30)+'"></label></div></details>';};
-V.entregas=function(){var driver=ent(),drivers=DR;var display=function(o){var options=!driver&&commercial()&&o.e==='Entrega'&&o.s<4?'<label class="sf-field"><span>Entregador responsável</span><select data-a="ent" data-id="'+E(o.id)+'"><option value="">Selecione o entregador</option>'+drivers.map(function(d){return '<option'+(d.n===o.en?' selected':'')+'>'+E(d.n)+'</option>';}).join('')+'</select></label>':'';return card(o,options+(o.en?'<small>Responsável: '+E(o.en)+'</small>':'')+'<div class="sf-row">'+advanceButton(o)+(o.e==='Entrega'?'<button class="sf-l" data-a="rota" data-id="'+E(o.id)+'">Abrir mapa</button>':'')+'</div>');};var section=function(title,list){return '<h3>'+title+'</h3><div class="sf-g">'+(list.sort(byD).map(display).join('')||empty('Nenhum pedido nesta etapa','O fluxo será atualizado automaticamente.'))+'</div>';};if(driver)return section('Minhas entregas',D.o.filter(function(o){return o.e==='Entrega'&&(o.s===2||o.s===3)&&o.en===me.n;}))+section('Disponíveis para entrega',D.o.filter(function(o){return o.e==='Entrega'&&o.s===2&&!o.en;}))+section('Entregas concluídas',D.o.filter(function(o){return o.e==='Entrega'&&o.s===4&&o.en===me.n;}).slice(-6));return section('Prontos para entrega',D.o.filter(function(o){return o.e==='Entrega'&&o.s===2;}))+section('Em rota',D.o.filter(function(o){return o.e==='Entrega'&&o.s===3;}))+section('Retiradas na loja',D.o.filter(function(o){return o.e==='Retirada'&&o.s===2;}))+'<h3>Entregues e retirados recentemente</h3>'+tbl(D.o.filter(function(o){return o.s===4;}).slice(-10).reverse());};
+V.entregas=function(){
+ const driver=ent(),ready=D.o.filter(o=>salesStage(o)==='entrega');
+ const display=o=>{
+  const options=!driver&&commercial()&&o.e==='Entrega'&&o.s===2?'<label class="sf-field"><span>Entregador responsável</span><select data-a="ent" data-id="'+E(o.id)+'"><option value="">Selecione o entregador</option>'+DR.map(d=>'<option'+(d.n===o.en?' selected':'')+'>'+E(d.n)+'</option>').join('')+'</select></label>':'';
+  return card(o,options+(o.en?'<small>Responsável: '+E(o.en)+'</small>':'')+'<div class="sf-row">'+advanceButton(o)+(o.e==='Entrega'?'<button class="sf-l" data-a="rota" data-id="'+E(o.id)+'">Abrir mapa</button>':'')+'</div>');
+ };
+ const section=(title,list)=>'<h3>'+title+'</h3><div class="sf-g">'+(list.sort(byD).map(display).join('')||empty('Nenhum pedido nesta etapa','Pedidos prontos aparecerão aqui.'))+'</div>';
+ if(driver)return section('Minhas entregas',ready.filter(o=>o.e==='Entrega'&&o.en===me.n))+section('Disponíveis para entrega',ready.filter(o=>o.e==='Entrega'&&o.s===2&&!o.en));
+ return section('Entregas',ready.filter(o=>o.e==='Entrega'))+section('Retiradas na loja',ready.filter(o=>o.e==='Retirada'));
+};
 function det(id){detUi(id);var o=O(id),actions=$('#sf-m .sf-detail-actions');if(!o||!actions)return;actions.closest('.sf-md').classList.add('sf-compact-order');actions.innerHTML=advanceButton(o)+inlinePayment(o)+(commercial()&&o.s<4&&!paid(o)?'<button class="sf-l" data-a="pending-edit" data-kind="order" data-id="'+E(id)+'">Editar informações</button>':'')+(!ent()?'<a class="sf-l" href="'+wa(o)+'" target="_blank" rel="noopener">Enviar status no WhatsApp</a>':'')+(o.e==='Entrega'?'<button class="sf-l" data-a="rota" data-id="'+E(id)+'">Abrir mapa</button>':'')+'<button class="sf-l" data-a="img" data-id="'+E(id)+'">Imagem do pedido</button>'+(commercial()&&o.s<4?'<button class="sf-text-button sf-danger" data-a="can" data-id="'+E(id)+'">Cancelar pedido</button>':'')+(me.r==='admin'?'<button class="sf-text-button sf-danger" data-a="del" data-id="'+E(id)+'">Apagar pedido</button>':'');if(!commercial())root.querySelectorAll('#sf-m [data-a="dtset"]').forEach(function(b){b.remove();});readonlyPanel($('#sf-m'));}
 function pendingRecord(kind,id){
  return kind==='lead'?LD.find(l=>String(l.id)===id):O(id);
@@ -2981,8 +3029,39 @@ function showActionResult(id,keep,message){
 }
 
 async function flowRefresh(id,keep,message){showActionResult(id,keep,message);}
-async function convertLead(l,p){var result=await orderAction(l.id,'atender',p||{});showActionResult(result.id,false,'Pedido '+result.id+' aguardando produção. A etapa só muda ao clicar em Iniciar produção.');}
-async function advance(o){if(!canAdvance(o))throw new Error('sem_permissao');var keep=!!$('#sf-m .sf-md');if((o.s===0||o.s===2&&o.e==='Entrega')&&!paid(o)){if(commercial())paymentForm(o);else toast('Pedido na fila. Aguarde a liberação do pagamento pela equipe.','error');return;}if(o.s===0||o.s===1){await orderAction(o.id,'status',{s:o.s+1});return flowRefresh(o.id,keep,'Pedido '+o.id+': '+(o.s===0?'produção iniciada.':'pronto para '+(o.e==='Entrega'?'entrega.':'retirada.')));}if(o.s===2&&o.e==='Entrega'){if(ent())await orderAction(o.id,'assumir_entrega');else if(!o.en)return routeForm(o);else await orderAction(o.id,'status',{s:3});return flowRefresh(o.id,keep,'Pedido '+o.id+' saiu para entrega.');}if(o.s===2&&o.e==='Retirada'||o.s===3&&o.e==='Entrega'){if(!recv(o)){if(cashDue(o))return completionForm(o);return paymentForm(o);}if(!confirm('Confirmar '+(o.e==='Entrega'?'entrega':'retirada')+' do pedido '+o.id+'?'))return;await orderAction(o.id,'concluir',{meio:null});return flowRefresh(o.id,keep,'Pedido '+o.id+(o.e==='Entrega'?' entregue.':' retirado.'));}}
+async function convertLead(l,p){
+ const result=await orderAction(l.id,'atender',p||{});
+ showActionResult(result.id,false,'Pré-pedido atendido. Confira a etapa em Vendas.');
+}
+async function advance(o){
+ if(!canAdvance(o))throw new Error('sem_permissao');
+ const keep=!!$('#sf-m .sf-md'),id=o.id,delivery=o.e==='Entrega';
+ if(!paid(o)){
+  if(commercial())return paymentForm(o);
+  return toast('Aguarde a liberação do pagamento pela equipe.','error');
+ }
+ let updated=false;
+ try{
+  if(o.s<2){
+   if(o.s===0){await orderAction(id,'status',{s:1});updated=true;}
+   await orderAction(id,'status',{s:2});
+   return flowRefresh(id,keep,'Pedido '+id+' pronto. Disponível em Entregas.');
+  }
+  if(delivery&&o.s===2&&!o.en){
+   if(!ent())return routeForm(o);
+   await orderAction(id,'assumir_entrega');
+   return flowRefresh(id,keep,'Entrega atribuída. Confirme ao entregar o pedido.');
+  }
+  if(recv(o)&&!confirm('Confirmar '+(delivery?'entrega':'retirada')+' do pedido '+id+'?'))return;
+  if(delivery&&o.s===2){await orderAction(id,'status',{s:3});updated=true;}
+  if(!recv(o))return completionForm(O(id)||o);
+  await orderAction(id,'concluir',{meio:null});
+  return flowRefresh(id,keep,'Pedido '+id+(delivery?' entregue.':' retirado.')+' Disponível no Histórico de pedidos.');
+ }catch(error){
+  if(updated&&me)showActionResult(id,keep);
+  throw error;
+ }
+}
 async function hc(ev){var el=ev.target.closest('[data-a]');if(!el)return;var action=el.dataset.a;if(action==='pending-edit'){if(!UI.busy)return pendingEditForm(el.dataset.kind,el.dataset.id);return;}if(['ldst','pgok','adv','ir','can'].indexOf(action)<0){var previous=T;var answer=await hcUi(ev);if(action==='tab'&&previous!==T)root.scrollTop=0;return answer;}if(UI.busy)return;UI.busy=true;el.disabled=true;
  try{if(action==='ldst'){if(!commercial())throw new Error('sem_permissao');var lead=LD.find(function(l){return String(l.id)===el.dataset.lid;});if(!lead)throw new Error('nao_encontrado');if(el.dataset.st==='descartado'){if(!confirm('Descartar este contato sem gerar pedido? Pedidos já criados não serão apagados.'))return;await orderAction(lead.id,'descartar_contato');return flowRefresh(null,false,'Contato descartado.');}if(!leadComplete(lead))return leadForm(lead);return await convertLead(lead,{});}
   var o=O(el.dataset.id);if(!o)throw new Error('nao_encontrado');if(action==='pgok')return paymentForm(o);if(action==='adv'||action==='ir')return await advance(o);if(action==='can'){if(!commercial())throw new Error('sem_permissao');if(!confirm('Cancelar o pedido '+o.id+'? Ele permanecerá no histórico como Cancelado.'))return;await orderAction(o.id,'status',{s:5});return flowRefresh(o.id,true,'Pedido cancelado e preservado no histórico.');}
@@ -2993,7 +3072,7 @@ async function hch(ev){if(ev.target.name==='method'&&ev.target.form?.dataset.f==
 }if(ev.target.name==='e'&&ev.target.form&&ev.target.form.dataset.f==='lead-converter'){toggleDelivery(ev.target.form);return;}return hchUi(ev);}
 async function hs2(ev){var form=ev.target;if(form.dataset.f==='pending-edit'){ev.preventDefault();if(!UI.busy&&form.reportValidity())return savePendingInfo(form);return;}if(['lead-converter','flow-payment','flow-route','flow-complete','flow-cash-confirm'].indexOf(form.dataset.f)<0)return hs2Ui(ev);ev.preventDefault();if(UI.busy||!form.reportValidity())return;var x=fd(form),wasDirty=UI.dirty,button=form.querySelector('button:not([type=button])');savePanelDraft();UI.busy=true;UI.dirty=false;if(button)button.disabled=true;
  try{var o=x.id&&O(x.id);if(form.dataset.f==='lead-converter'){var l=LD.find(function(v){return String(v.id)===x.lead_id;});if(!l)throw new Error('nao_encontrado');if(!x.d)delete x.d;if(x.e==='Entrega'&&!x.a)x.a=x.ru+', '+x.nu+' - '+x.ba+', Santarém';return await convertLead(l,x);}
-  if(!o)throw new Error('nao_encontrado');if(form.dataset.f==='flow-cash-confirm'){await orderAction(o.id,'dinheiro');return await flowRefresh(o.id,true,'Andamento confirmado. Etapa atual mantida.');}if(form.dataset.f==='flow-payment'){if(x.method==='Dinheiro')await orderAction(o.id,'definir_dinheiro');else if(['Pix','Cartão'].includes(x.method)&&x.received)await orderAction(o.id,'pagamento',{meio:x.method});else throw new Error('recebimento_pendente');return await flowRefresh(o.id,!!form.closest('#sf-m'),x.method==='Dinheiro'?'Dinheiro selecionado. Confirme o andamento em Pré-pedidos e liberações pendentes.':'Pagamento recebido. Etapa atual mantida.');}
+  if(!o)throw new Error('nao_encontrado');if(form.dataset.f==='flow-cash-confirm'){await orderAction(o.id,'dinheiro');return await flowRefresh(o.id,true,'Pagamento na entrega ou retirada autorizado. Pedido liberado para produção.');}if(form.dataset.f==='flow-payment'){if(x.method==='Dinheiro')await orderAction(o.id,'definir_dinheiro');else if(['Pix','Cartão'].includes(x.method)&&x.received)await orderAction(o.id,'pagamento',{meio:x.method});else throw new Error('recebimento_pendente');return await flowRefresh(o.id,!!form.closest('#sf-m'),x.method==='Dinheiro'?'Dinheiro selecionado. Confirme o andamento em Pré-pedidos e liberações pendentes.':'Pagamento recebido. Confira a nova etapa em Vendas.');}
   if(form.dataset.f==='flow-route'){await orderAction(o.id,'rota',{entregador:x.driver});return await flowRefresh(o.id,true,'Pedido saiu para entrega.');}
   if(form.dataset.f==='flow-complete'){if(!x.received)throw new Error('recebimento_pendente');await orderAction(o.id,'concluir',{meio:x.method});return await flowRefresh(o.id,true,'Pedido concluído e pagamento registrado.');}
  }catch(error){UI.dirty=wasDirty;throw error;}finally{UI.busy=false;if(button&&button.isConnected)button.disabled=false;paintSync();}}
